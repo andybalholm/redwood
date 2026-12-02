@@ -297,6 +297,9 @@ func SSLBump(conn net.Conn, serverAddr, user, authUser string, r *http.Request) 
 	closeChan := make(chan struct{})
 	server := &http.Server{
 		IdleTimeout: getConfig().CloseIdleConnections,
+		HTTP2: &http.HTTP2Config{
+			MaxConcurrentStreams: 100,
+		},
 		ConnState: func(conn net.Conn, state http.ConnState) {
 			switch state {
 			case http.StateClosed:

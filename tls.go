@@ -5,9 +5,8 @@ import (
 	"bytes"
 	"context"
 	"crypto"
-	"crypto/ecdsa"
-	"crypto/elliptic"
 	"crypto/md5"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/sha1"
 	"crypto/sha256"
@@ -920,13 +919,13 @@ func (s *singleListener) Addr() net.Addr {
 	return s.conn.LocalAddr()
 }
 
-var ellipticKey *ecdsa.PrivateKey
+var pqKey *mldsa.PrivateKey
 
 func init() {
 	var err error
-	ellipticKey, err = ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	pqKey, err = mldsa.GenerateKey(mldsa.MLDSA44())
 	if err != nil {
-		panic(fmt.Errorf("generating elliptic curve private key key: %w", err))
+		panic(fmt.Errorf("generating ML-DSA private key key: %w", err))
 	}
 }
 
@@ -949,12 +948,12 @@ func imitateCertificate(serverCert *x509.Certificate, selfSigned bool, helloInfo
 		h.Write(c)
 	}
 	var sni string
-	supportsElliptic := false
+	supportsPQ := false
 	if helloInfo != nil {
 		sni = helloInfo.ServerName
 		for _, scheme := range helloInfo.SignatureSchemes {
-			if scheme == tls.ECDSAWithP384AndSHA384 {
-				supportsElliptic = true
+			if scheme == tls.MLDSA44 {
+				supportsPQ = true
 			}
 		}
 	}
@@ -967,10 +966,10 @@ func imitateCertificate(serverCert *x509.Certificate, selfSigned bool, helloInfo
 
 	var privateKey crypto.PrivateKey = conf.TLSCert.PrivateKey
 	var publicKey crypto.PublicKey = conf.ParsedTLSCert.PublicKey
-	if supportsElliptic {
-		privateKey = ellipticKey
-		publicKey = ellipticKey.Public()
-		fmt.Fprintln(h, ellipticKey.X, ellipticKey.Y)
+	if supportsPQ {
+		privateKey = pqKey
+		publicKey = pqKey.Public()
+		h.Write(pqKey.Bytes())
 	}
 
 	var key [16]byte

@@ -951,10 +951,8 @@ func imitateCertificate(serverCert *x509.Certificate, selfSigned bool, helloInfo
 	supportsPQ := false
 	if helloInfo != nil {
 		sni = helloInfo.ServerName
-		for _, scheme := range helloInfo.SignatureSchemes {
-			if scheme == tls.MLDSA44 {
-				supportsPQ = true
-			}
+		if slices.Contains(helloInfo.SignatureSchemes, tls.MLDSA44) {
+			supportsPQ = true
 		}
 	}
 	if sni != "" {
